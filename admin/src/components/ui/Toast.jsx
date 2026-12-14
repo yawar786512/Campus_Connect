@@ -10,11 +10,12 @@ const TONES = {
   error: { icon: CircleAlert, accent: "text-red-600" },
 };
 
-const DISMISS_AFTER_MS = 3200;
+const DISMISS_AFTER_MS = 3000;
 
 /** Lightweight confirmation messages; no dependency on a toast library. */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const [visible, setVisible] = useState({});
 
   const dismiss = useCallback((id) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -25,8 +26,11 @@ export function ToastProvider({ children }) {
       const id = `toast-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
       setToasts((current) => [...current, { id, tone, message }]);
+      setVisible((current) => ({ ...current, [id]: true }));
 
-      window.setTimeout(() => dismiss(id), DISMISS_AFTER_MS);
+      const timer = window.setTimeout(() => dismiss(id), DISMISS_AFTER_MS);
+
+      return () => window.clearTimeout(timer);
     },
     [dismiss]
   );
@@ -48,7 +52,9 @@ export function ToastProvider({ children }) {
         role="status"
         aria-live="polite"
       >
-        {toasts.map((toast) => {
+        {toasts
+          .filter((toast) => visible[toast.id] === true)
+          .map((toast) => {
           const { icon: Icon, accent } = TONES[toast.tone] ?? TONES.success;
 
           return (
